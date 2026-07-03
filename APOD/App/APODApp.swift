@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import SwiftData
 
 @main
 struct APODApp: App {
@@ -13,5 +14,6 @@ struct APODApp: App {
         WindowGroup {
             ListView()
         }
+        .modelContainer(for: AstroEntity.self)
     }
 }

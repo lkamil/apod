@@ -53,30 +53,52 @@ private extension DetailView {
             Text(item.explanation)
                 .font(.body)
                 .fixedSize(horizontal: false, vertical: true)
+
+            if item.isDownloaded, let downloadedAt = item.downloadedAt {
+                Divider()
+                Label(
+                    "Downloaded on \(downloadedAt.formatted(date: .abbreviated, time: .shortened))",
+                    systemImage: "arrow.down.square"
+                )
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            }
         }
         .padding()
     }
     
     @ViewBuilder
     private var image: some View {
-        AsyncImage(url: item.detailImageURL) { phase in
-            switch phase {
-            case .success(let image):
-                image
+        Group {
+            if let data = item.imageData, let cached = Image(platformData: data) {
+                // Cached bytes — available offline.
+                cached
                     .resizable()
                     .scaledToFit()
-            case .failure:
-                placeholder(systemImage: item.isVideo ? "play.rectangle" : "photo")
+            } else if item.isVideo {
+                placeholder(systemImage: "play.rectangle")
                     .frame(height: 220)
-            case .empty:
-                ZStack {
-                    Color(.secondarySystemBackground)
-                    ProgressView()
+            } else {
+                AsyncImage(url: item.detailImageURL) { phase in
+                    switch phase {
+                    case .success(let image):
+                        image
+                            .resizable()
+                            .scaledToFit()
+                    case .failure:
+                        placeholder(systemImage: "photo")
+                            .frame(height: 220)
+                    case .empty:
+                        ZStack {
+                            Color(.secondarySystemBackground)
+                            ProgressView()
+                        }
+                        .frame(height: 220)
+                    @unknown default:
+                        placeholder(systemImage: "photo")
+                            .frame(height: 220)
+                    }
                 }
-                .frame(height: 220)
-            @unknown default:
-                placeholder(systemImage: "photo")
-                    .frame(height: 220)
             }
         }
         .frame(maxWidth: .infinity)

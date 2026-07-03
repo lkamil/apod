@@ -1,29 +1,20 @@
 //
-//  APODRowView.swift
+//  RowView.swift
 //  APOD
 //
-//  A single row in the APOD list: thumbnail + date + title.
+//  A single list row. Renders a cached entry (with the green downloaded badge),
+//  a downloading entry (spinner), or a "needs connection" placeholder.
 //
 
 import SwiftUI
 
 struct RowView: View {
-    
-    let item: AstroModel
+
+    let row: ListRow
 
     private let thumbnailSize: CGFloat = 72
 
     var body: some View {
-        content
-    }
-}
-
-
-// MARK: - Views
-
-private extension RowView {
-    
-    private var content: some View {
         HStack(spacing: 12) {
             thumbnail
                 .frame(width: thumbnailSize, height: thumbnailSize)
@@ -33,42 +24,102 @@ private extension RowView {
                         .stroke(.quaternary, lineWidth: 0.5)
                 )
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(item.displayDate)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text(item.title)
-                    .font(.headline)
-                    .lineLimit(2)
-            }
+            text
 
             Spacer(minLength: 0)
         }
         .padding(.vertical, 4)
     }
-    
+}
+
+
+// MARK: - Text
+
+private extension RowView {
+
     @ViewBuilder
-    private var thumbnail: some View {
-        AsyncImage(url: item.thumbnailImageURL) { phase in
-            switch phase {
-            case .success(let image):
-                image
-                    .resizable()
-                    .scaledToFill()
-            case .failure:
-                placeholder(systemImage: item.isVideo ? "play.rectangle" : "photo")
-            case .empty:
-                ZStack {
-                    Color(.secondarySystemBackground)
-                    ProgressView()
+    var text: some View {
+        switch row {
+        case .entry(let item):
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 4) {
+                    Text(item.displayDate)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    if item.isDownloaded {
+                        Image(systemName: "arrow.down.square")
+                            .font(.caption2)
+                            .foregroundStyle(.green)
+                            .accessibilityLabel("Downloaded")
+                    }
                 }
-            @unknown default:
-                placeholder(systemImage: "photo")
+                Text(item.title)
+                    .font(.headline)
+                    .lineLimit(2)
+            }
+
+        case .downloading(let item):
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 4) {
+                    Text(item.displayDate)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    ProgressView()
+                        .controlSize(.mini)
+                        .accessibilityLabel("Downloading")
+                }
+                Text(item.title)
+                    .font(.headline)
+                    .lineLimit(2)
+            }
+
+        case .missing:
+            VStack(alignment: .leading, spacing: 4) {
+                Text(row.displayDate)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text("Not downloaded")
+                    .font(.headline)
+                    .foregroundStyle(.secondary)
+                Label("Connect to the internet to load this day", systemImage: "wifi.slash")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .labelStyle(.titleAndIcon)
+                    .accessibilityHint("Requires an internet connection")
             }
         }
     }
+}
 
-    private func placeholder(systemImage: String) -> some View {
+
+// MARK: - Thumbnail
+
+private extension RowView {
+
+    @ViewBuilder
+    var thumbnail: some View {
+        switch row {
+        case .entry(let item):
+            if let data = item.imageData, let image = Image(platformData: data) {
+                image
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                placeholder(systemImage: item.isVideo ? "play.rectangle" : "photo")
+            }
+
+        case .downloading:
+            ZStack {
+                Color(.secondarySystemBackground)
+                ProgressView()
+            }
+
+        case .missing:
+            placeholder(systemImage: "icloud.and.arrow.down")
+        }
+    }
+
+    func placeholder(systemImage: String) -> some View {
         ZStack {
             Color(.secondarySystemBackground)
             Image(systemName: systemImage)

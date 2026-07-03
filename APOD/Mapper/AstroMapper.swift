@@ -21,14 +21,16 @@ nonisolated struct AstroMapper: AstroMapping {
         let mediaType = MediaType(apiValue: apiModel.mediaType)
         return AstroModel(
             id: apiModel.date,
-            date: Self.apiDateFormatter.date(from: apiModel.date),
+            date: APODDateFormatter.utc.date(from: apiModel.date),
             title: apiModel.title,
             explanation: apiModel.explanation,
             mediaType: mediaType,
             thumbnailImageURL: thumbnailImageURL(for: apiModel, mediaType: mediaType),
             detailImageURL: detailImageURL(for: apiModel, mediaType: mediaType),
             mediaURL: URL(string: apiModel.url),
-            copyright: normalizedCopyright(apiModel.copyright)
+            copyright: normalizedCopyright(apiModel.copyright),
+            imageData: nil,
+            downloadedAt: nil
         )
     }
 
@@ -41,16 +43,7 @@ nonisolated struct AstroMapper: AstroMapping {
 // MARK: - Helper
 
 private extension AstroMapper {
-    
-    private static let apiDateFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(identifier: "UTC")
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter
-    }()
-    
+
     // Videos have no direct image, so fall back to the API-provided
     // `thumbnail_url` (requested via `thumbs=true`).
     private func thumbnailImageURL(for apiModel: APIAstroModel, mediaType: MediaType) -> URL? {
