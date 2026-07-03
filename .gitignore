@@ -1,0 +1,33 @@
+# Local secrets — real API keys live here, never commit them.
+# Copy APOD/Secrets.swift.example to APOD/Secrets.swift and fill in your key.
+APOD/Secrets.swift
+
+# macOS
+.DS_Store
+
+# Xcode — user-specific state (schemes, breakpoints, window layout)
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+
+# Xcode — build output
+DerivedData/
+build/
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Swift Package Manager (if used later)
+.build/
+.swiftpm/
+
+# CocoaPods / Carthage / fastlane (if added later)
+Pods/
+Carthage/Build/
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output
